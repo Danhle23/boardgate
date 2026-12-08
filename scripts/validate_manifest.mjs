@@ -1,28 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const manifestText = fs.readFileSync(path.join(root, 'manifest.yml'), 'utf8');
+const manifestPath = path.join(root, 'manifest.yml');
+const manifestText = fs.readFileSync(manifestPath, 'utf8');
 const indexText = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
 
 const errors = [];
-
-const tagMatch = manifestText.match(/^\s*tag:\s*([^\n#]+)/m);
-if (!tagMatch) {
-  errors.push('Missing app.rovo.tag in manifest.yml');
-} else {
-  const tag = tagMatch[1].trim().replace(/^["']|["']$/g, '');
-  if (tag.length > 8) errors.push(`app.rovo.tag "${tag}" exceeds 8-character Forge limit (${tag.length}).`);
-}
-
-const rovoDescMatch = manifestText.match(/rovo:\s*\n[\s\S]*?^\s*description:\s*([^\n]+)/m);
-if (!rovoDescMatch) {
-  errors.push('Missing app.rovo.description in manifest.yml');
-} else {
-  const desc = rovoDescMatch[1].trim().replace(/^["']|["']$/g, '');
-  if (desc.length > 100) errors.push(`app.rovo.description exceeds 100 characters (${desc.length}).`);
-}
 
 const mcpNameMatch = manifestText.match(/rovo:mcp:[\s\S]*?^\s*name:\s*([^\n]+)/m);
 if (!mcpNameMatch) {
@@ -46,10 +32,29 @@ for (const requiredModule of ['jira:issuePanel:', 'rovo:mcp:', 'rovo:agent:', 'a
   }
 }
 
+// Run official @forge/manifest schema validation when installed
+let officialChecked = false;
+try {
+  const require = createRequire(import.meta.url);
+  const { validate } = require('@forge/manifest');
+  const res = await validate(manifestPath);
+  officialChecked = true;
+  if (!res.success) {
+    for (const err of (res.errors || [])) {
+      errors.push(`@forge/manifest [${err.level}] line ${err.line}: ${err.message}`);
+    }
+  }
+} catch {
+  // Fallback cleanly in zero-install CI environments
+}
+
 if (errors.length > 0) {
   console.error('Manifest validation FAILED:');
   for (const e of errors) console.error('  -', e);
   process.exit(1);
 }
 
-console.log(`Manifest validation PASSED (${handlerMatches.length} handlers verified against src/index.js).`);
+console.log(
+  `Manifest validation PASSED (${handlerMatches.length} handlers verified` +
+  (officialChecked ? ', official @forge/manifest schema 0 errors).' : ').')
+);

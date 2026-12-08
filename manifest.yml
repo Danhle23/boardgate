@@ -2,15 +2,6 @@ app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
-  rovo:
-    tag: brdgate
-    description: Audit hardware ECOs, firmware gates, BOM drift, and sign-offs in Jira.
-    keywords:
-      - hardware
-      - firmware
-      - eco
-      - manufacturing
-      - mcp
 
 modules:
   jira:issuePanel:
