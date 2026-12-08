@@ -1,0 +1,147 @@
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  rovo:
+    tag: brdgate
+    description: Audit hardware ECOs, firmware gates, BOM drift, and sign-offs in Jira.
+    keywords:
+      - hardware
+      - firmware
+      - eco
+      - manufacturing
+      - mcp
+
+modules:
+  jira:issuePanel:
+    - key: boardgate-issue-panel
+      resource: main
+      resolver:
+        function: panel-resolver
+      render: native
+      title: BoardGate Readiness
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:mcp:
+    - key: boardgate-mcp
+      name: BoardGate MCP
+      tools:
+        - audit-release-gate
+        - inspect-eco-blockers
+        - record-gate-signoff
+        - generate-fab-checklist
+
+  rovo:agent:
+    - key: boardgate-release-reviewer
+      name: BoardGate Release Reviewer
+      description: Reviews Jira hardware and firmware release tickets for fab readiness, BOM drift, and discipline sign-offs.
+      prompt: >
+        You are BoardGate, a strict hardware and embedded firmware release engineer.
+        Before approving any PCB fabrication, PCBA run, or firmware release in Jira, always invoke
+        audit-release-gate for a single issue or inspect-eco-blockers for a project release.
+        Report the numeric readiness score (0-100), explicit verdict (GO, CONDITIONAL_HOLD, or NO_GO),
+        every unresolved hard blocker with its Jira issue key, and any unapproved BOM or part
+        substitution warnings. Never invent test results or sign-offs. Only invoke record-gate-signoff
+        when the user explicitly requests recording a discipline approval and supplies the discipline.
+      conversationStarters:
+        - Audit release readiness for ECO-104
+        - Inspect open ECO blockers across project HW
+        - Generate a pre-fab checklist for ECO-104
+        - Record FIRMWARE sign-off on ECO-104 with rev v2.1.0
+      actions:
+        - audit-release-gate
+        - inspect-eco-blockers
+        - record-gate-signoff
+        - generate-fab-checklist
+
+  action:
+    - key: audit-release-gate
+      name: Audit Release Gate
+      function: audit-release-gate-fn
+      actionVerb: GET
+      description: Evaluates a Jira hardware or firmware release issue across 6 deterministic engineering gates (revision, fab artifacts, BOM drift, blockers, verification evidence, and discipline sign-offs).
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key to audit (for example, HW-104 or ECO-42).
+
+    - key: inspect-eco-blockers
+      name: Inspect ECO Blockers
+      function: inspect-eco-blockers-fn
+      actionVerb: GET
+      description: Scans open hardware or firmware release tickets in a Jira project or fixVersion to surface NO_GO risks, blocking dependencies, and missing discipline approvals.
+      inputs:
+        projectKey:
+          title: Project Key
+          type: string
+          required: true
+          description: Jira project key (for example, HW or ECO).
+        fixVersion:
+          title: Fix Version
+          type: string
+          required: false
+          description: Optional Jira fixVersion name to scope the release rollup.
+
+    - key: record-gate-signoff
+      name: Record Gate Sign-Off
+      function: record-gate-signoff-fn
+      actionVerb: POST
+      description: Records an auditable engineering discipline sign-off (ELECTRICAL, FIRMWARE, MECHANICAL, or QA) for a Jira issue in Forge storage and posts a verification summary comment.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key receiving sign-off.
+        discipline:
+          title: Discipline
+          type: string
+          required: true
+          description: One of ELECTRICAL, FIRMWARE, MECHANICAL, or QA.
+        revisionTag:
+          title: Revision Tag
+          type: string
+          required: true
+          description: Verified hardware revision or firmware tag (for example, Rev-B / fw-v1.4.2).
+        notes:
+          title: Verification Notes
+          type: string
+          required: false
+          description: Optional test evidence reference (DRC/ERC status, HIL log, thermal run).
+
+    - key: generate-fab-checklist
+      name: Generate Fab Checklist
+      function: generate-fab-checklist-fn
+      actionVerb: GET
+      description: Builds a prioritized fabrication and firmware handoff checklist listing only the missing gates and required sign-offs for a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key to build the pre-fabrication checklist for.
+
+  function:
+    - key: panel-resolver
+      handler: index.panelHandler
+    - key: audit-release-gate-fn
+      handler: index.auditReleaseGateAction
+    - key: inspect-eco-blockers-fn
+      handler: index.inspectEcoBlockersAction
+    - key: record-gate-signoff-fn
+      handler: index.recordGateSignoffAction
+    - key: generate-fab-checklist-fn
+      handler: index.generateFabChecklistAction
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - storage:app

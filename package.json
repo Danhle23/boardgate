@@ -1,0 +1,20 @@
+{
+  "name": "boardgate",
+  "version": "1.0.0",
+  "description": "Hardware and firmware release readiness reviewer, Rovo Agent, and Atlassian MCP server for Jira ECO workflows.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "demo": "node scripts/run_local_audit.mjs",
+    "lint:manifest": "node scripts/validate_manifest.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^5.0.0",
+    "@forge/bridge": "^4.4.0",
+    "@forge/kvs": "^1.0.4",
+    "@forge/react": "^10.10.0",
+    "@forge/resolver": "^1.6.10",
+    "react": "^18.3.1"
+  }
+}
