@@ -217,20 +217,35 @@ resolver.define('recordSignoff', async ({ payload, context }) => {
 export const panelHandler = resolver.getDefinitions();
 
 // --- Forge Action Handlers (Exposed to both Rovo Agent & Rovo MCP Server) ---
+function resolveIssueKey(payload) {
+  return (
+    payload?.issueKey ||
+    payload?.context?.jira?.issueKey ||
+    payload?.context?.extension?.issue?.key ||
+    ''
+  );
+}
+
+function resolveProjectKey(payload) {
+  if (payload?.projectKey) return payload.projectKey;
+  if (payload?.context?.jira?.projectKey) return payload.context.jira.projectKey;
+  const issueKey = resolveIssueKey(payload);
+  return issueKey.includes('-') ? issueKey.split('-')[0] : '';
+}
+
 export async function auditReleaseGateAction(payload) {
-  const issueKey = payload?.issueKey;
-  return runSingleIssueAudit(issueKey);
+  return runSingleIssueAudit(resolveIssueKey(payload));
 }
 
 export async function inspectEcoBlockersAction(payload) {
-  const projectKey = payload?.projectKey;
+  const projectKey = resolveProjectKey(payload);
   const fixVersion = payload?.fixVersion || null;
   return runProjectBlockerInspection(projectKey, fixVersion);
 }
 
 export async function recordGateSignoffAction(payload) {
   return executeSignoff({
-    issueKey: payload?.issueKey,
+    issueKey: resolveIssueKey(payload),
     discipline: payload?.discipline,
     revisionTag: payload?.revisionTag,
     notes: payload?.notes || '',
@@ -238,7 +253,7 @@ export async function recordGateSignoffAction(payload) {
 }
 
 export async function generateFabChecklistAction(payload) {
-  const report = await runSingleIssueAudit(payload?.issueKey);
+  const report = await runSingleIssueAudit(resolveIssueKey(payload));
   return {
     issueKey: report.issueKey,
     verdict: report.verdict,

@@ -5,6 +5,7 @@ import ForgeReconciler, {
   CodeBlock,
   Heading,
   Inline,
+  Label,
   Lozenge,
   SectionMessage,
   Select,
@@ -187,23 +188,29 @@ const App = () => {
 
           <Stack space="space.100">
             <Heading size="small">Record Discipline Sign-Off</Heading>
+            <Label labelFor="boardgate-discipline">Engineering Discipline</Label>
             <Select
-              label="Engineering Discipline"
+              id="boardgate-discipline"
+              name="discipline"
               options={DISCIPLINE_OPTIONS}
               value={discipline}
-              onChange={(opt) => setDiscipline(opt)}
+              onChange={(opt) => opt && setDiscipline(opt)}
             />
+            <Label labelFor="boardgate-revision">Verified Revision Tag</Label>
             <Textfield
+              id="boardgate-revision"
               name="revisionTag"
               placeholder="Revision tag (e.g., Rev-B / fw-v1.4.2)"
               value={revisionTag}
-              onChange={(e) => setRevisionTag(e.target.value)}
+              onChange={(e) => setRevisionTag(typeof e === 'string' ? e : e?.target?.value ?? '')}
             />
+            <Label labelFor="boardgate-notes">Verification Evidence (Optional)</Label>
             <Textfield
+              id="boardgate-notes"
               name="notes"
               placeholder="Evidence note (e.g., KiCad DRC 0 errors, HIL soak 24h pass)"
               value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              onChange={(e) => setNotes(typeof e === 'string' ? e : e?.target?.value ?? '')}
             />
             <Button
               appearance="primary"
