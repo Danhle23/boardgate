@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoardGate — Hardware &amp; Firmware Release Readiness for Jira</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-subtle: #fafbfc;
+      --border: #dfe1e6;
+      --text: #172b4d;
+      --muted: #5e6c84;
+      --blue: #0052cc;
+      --blue-hover: #0065ff;
+      --red-bg: #ffebe6;
+      --red-ink: #bf2600;
+      --amber-bg: #fffae6;
+      --amber-ink: #974f0c;
+      --green-bg: #e3fcef;
+      --green-ink: #006644;
+      --neutral-bg: #ebecf0;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--blue);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .nav-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: #e9f2ff;
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+    .layout {
+      max-width: 1360px;
+      margin: 20px auto;
+      padding: 0 24px 32px;
+      display: grid;
+      grid-template-columns: 1.05fr 1.15fr;
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+    }
+    .issue-crumb {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 20px;
+      line-height: 1.3;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .lozenge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .lozenge.go, .lozenge.pass { background: var(--green-bg); color: var(--green-ink); }
+    .lozenge.conditional_hold, .lozenge.warn { background: var(--amber-bg); color: var(--amber-ink); }
+    .lozenge.no_go, .lozenge.fail { background: var(--red-bg); color: var(--red-ink); }
+    .lozenge.neutral { background: var(--neutral-bg); color: var(--text); }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 16px 0 6px;
+    }
+    .desc-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 13.5px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      background: var(--surface-subtle);
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f4f5f7; }
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .banner {
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin: 12px 0 16px;
+      font-size: 13px;
+    }
+    .banner.no_go { background: var(--red-bg); color: var(--red-ink); border-left: 4px solid var(--red-ink); }
+    .banner.conditional_hold { background: var(--amber-bg); color: var(--amber-ink); border-left: 4px solid var(--amber-ink); }
+    .banner.go { background: var(--green-bg); color: var(--green-ink); border-left: 4px solid var(--green-ink); }
+    .gate-row {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--surface-subtle);
+    }
+    .gate-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .gate-detail { font-size: 12.5px; color: var(--muted); }
+    .score-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .score-big {
+      font-size: 26px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .signoff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin: 8px 0 0;
+    }
+    .hidden { display: none !important; }
+    .rovo-msg {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+    }
+    .rovo-prompt {
+      background: #e9f2ff;
+      border-color: #b3d4ff;
+      font-weight: 600;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">BG</div>
+      <span>BoardGate · Jira Hardware &amp; Firmware Release Readiness</span>
+    </div>
+    <nav class="nav-tabs" aria-label="Surface selector">
+      <button class="nav-tab active" data-view="panel">Jira Issue Panel</button>
+      <button class="nav-tab" data-view="rovo">Rovo Agent &amp; MCP</button>
+      <button class="nav-tab" data-view="checklist">Pre-Fab Checklist</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="issue-crumb">Projects / Hardware Engineering (ECO) / ECO-104</div>
+      <h1>STM32H743 Dual-Modem RS485 Telemetry Board — Rev B (DVT)</h1>
+      <div class="meta-row">
+        <span class="lozenge neutral">In Review</span>
+        <span class="lozenge neutral">DVT</span>
+        <span class="lozenge neutral">fw-v2.1.0</span>
+        <span class="lozenge neutral">Atlassian Forge · nodejs22.x</span>
+      </div>
+
+      <div class="section-label">Engineering Description</div>
+      <div class="desc-box" id="issue-desc"></div>
+
+      <div class="section-label">Manufacturing Attachments</div>
+      <div id="attachment-list"></div>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="btn-toggle-cpl">Attach stm32_revB_cpl.csv</button>
+        <button class="btn" id="btn-toggle-bom">Approve BOM Derating Comment</button>
+      </div>
+
+      <div class="section-label">Linked Blocking Issues</div>
+      <div id="blocker-list"></div>
+
+      <div class="section-label">Audit Timeline Comments</div>
+      <div id="comment-list"></div>
+    </section>
+
+    <section class="card">
+      <div id="view-panel">
+        <div class="score-header">
+          <div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="score-big" id="score-value">--/100</span>
+              <span class="lozenge" id="verdict-badge">--</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:2px;" id="meta-line"></div>
+          </div>
+          <button class="btn" id="btn-reset">Reset Scenario</button>
+        </div>
+
+        <div class="banner" id="verdict-banner"></div>
+
+        <h2>Six Deterministic Engineering Gates</h2>
+        <div id="gate-list"></div>
+
+        <div class="section-label">Discipline Sign-Offs (Forge KVS + Jira Audit Comment)</div>
+        <div class="signoff-grid" id="signoff-buttons"></div>
+      </div>
+
+      <div id="view-rovo" class="hidden">
+        <h2>Rovo Agent (`rovo:agent`) &amp; Atlassian MCP (`rovo:mcp`)</h2>
+        <div class="rovo-msg rovo-prompt">Engineer in Rovo / Cursor MCP: "Audit ECO-104 and run inspect-eco-blockers on project ECO (fixVersion DVT-2.0)."</div>
+        <div class="rovo-msg" id="rovo-answer"></div>
+        <div class="section-label">Live MCP JSON Payload (`audit-release-gate` + `inspect-eco-blockers`)</div>
+        <pre class="code-box" id="mcp-json"></pre>
+      </div>
+
+      <div id="view-checklist" class="hidden">
+        <h2>Generated Pre-Fabrication Checklist (`generate-fab-checklist`)</h2>
+        <pre class="code-box" id="checklist-md"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      VALID_DISCIPLINES,
+      buildSignoffRecord,
+      evaluateProjectRelease,
+      evaluateReleaseGate,
+      formatFabChecklistMarkdown,
+    } from './gateEngine.mjs';
+
+    const state = {
+      hasCpl: false,
+      bomApproved: false,
+      blockerClosed: false,
+      signoffs: {},
+      auditComments: [
+        'Vendor flagged U3 LDO is EOL and proposed alternate MPN TPS54331 swap — pending thermal derating review.',
+      ],
+    };
+
+    function buildCurrentIssue() {
+      const attachments = [
+        { filename: 'stm32h743_revB_gerber.zip' },
+        { filename: 'stm32h743_revB_bom.csv' },
+        { filename: 'stm32h743_revB_schematic.pdf' },
+      ];
+      if (state.hasCpl) attachments.push({ filename: 'stm32h743_revB_cpl.csv' });
+
+      const comments = state.auditComments.map((text) => ({ body: text }));
+      if (state.bomApproved) {
+        comments.push({
+          body: 'BOM approved after 55C thermal test and derating verified on bench. 24h Modbus RS485 HIL soak passed.',
+        });
+      }
+
+      return {
+        key: 'ECO-104',
+        fields: {
+          summary: 'STM32H743 Dual-Modem RS485 Telemetry Board — Rev B (DVT)',
+          status: { name: 'In Review', statusCategory: { key: 'indeterminate' } },
+          labels: ['DVT', 'fw-v2.1.0'],
+          description:
+            'Hardware Rev B paired with firmware fw-v2.1.0 for DVT pilot run. KiCad ERC 0 errors and DRC 0 errors verified. C++17 zero-heap parser unit tests passed under ASan and UBSan with 0 failures.',
+          attachment: attachments,
+          comment: { comments },
+          issuelinks: [
+            {
+              type: { inward: 'is blocked by', outward: 'blocks' },
+              inwardIssue: {
+                key: 'ECO-99',
+                fields: {
+                  summary: 'Verify 24V surge clamping on RS485 bus under ESD test',
+                  status: state.blockerClosed
+                    ? { name: 'Done', statusCategory: { key: 'done' } }
+                    : { name: 'In Progress', statusCategory: { key: 'indeterminate' } },
+                  priority: { name: 'Highest' },
+                },
+              },
+            },
+          ],
+          subtasks: [],
+        },
+      };
+    }
+
+    function render() {
+      const issue = buildCurrentIssue();
+      const report = evaluateReleaseGate(issue, state.signoffs);
+      const checklist = formatFabChecklistMarkdown(report);
+      const rollup = evaluateProjectRelease(
+        [
+          { issue, signoffs: state.signoffs },
+          {
+            issue: {
+              ...issue,
+              key: 'ECO-108',
+              fields: { ...issue.fields, summary: '4G LTE Antenna Match Network Rev A (EVT)', attachment: [{ filename: 'draft_bom.csv' }] },
+            },
+            signoffs: {},
+          },
+        ],
+        { projectKey: 'ECO', fixVersion: 'DVT-2.0' }
+      );
+
+      document.getElementById('issue-desc').textContent = issue.fields.description;
+
+      document.getElementById('attachment-list').innerHTML = issue.fields.attachment
+        .map((a) => `<div class="list-item"><span>${a.filename}</span><span class="lozenge pass">Attached</span></div>`)
+        .join('');
+
+      document.getElementById('btn-toggle-cpl').textContent = state.hasCpl
+        ? 'Remove stm32_revB_cpl.csv'
+        : 'Attach stm32_revB_cpl.csv';
+      document.getElementById('btn-toggle-bom').textContent = state.bomApproved
+        ? 'Revert BOM Approval'
+        : 'Approve BOM Derating Comment';
+
+      const b = issue.fields.issuelinks[0].inwardIssue;
+      document.getElementById('blocker-list').innerHTML = `
+        <div class="list-item">
+          <span><strong>${b.key}</strong> — ${b.fields.summary}</span>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="lozenge ${state.blockerClosed ? 'pass' : 'fail'}">${b.fields.status.name}</span>
+            <button class="btn" id="btn-toggle-blocker">${state.blockerClosed ? 'Reopen' : 'Mark Done'}</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-toggle-blocker').onclick = () => {
+        state.blockerClosed = !state.blockerClosed;
+        render();
+      };
+
+      document.getElementById('comment-list').innerHTML = issue.fields.comment.comments
+        .map((c) => `<div class="list-item"><span>${c.body}</span></div>`)
+        .join('');
+
+      document.getElementById('score-value').textContent = `${report.score}/${report.maxScore}`;
+      const badge = document.getElementById('verdict-badge');
+      badge.textContent = report.verdict;
+      badge.className = `lozenge ${report.verdict.toLowerCase()}`;
+
+      document.getElementById('meta-line').textContent =
+        `Stage: ${report.stage || 'None'} · Revisions: ${report.revisions.join(', ') || 'None'}`;
+
+      const banner = document.getElementById('verdict-banner');
+      banner.className = `banner ${report.verdict.toLowerCase()}`;
+      if (report.hardBlockers.length > 0) {
+        banner.innerHTML = `<strong>Hard Blockers Preventing Fabrication / Release:</strong><br>${report.hardBlockers
+          .map((x) => `• ${x}`)
+          .join('<br>')}`;
+      } else if (report.verdict === 'CONDITIONAL_HOLD') {
+        banner.innerHTML =
+          '<strong>Conditional Hold:</strong> All hard blockers are cleared. Review remaining warnings or optional sign-offs before fab release.';
+      } else {
+        banner.innerHTML = '<strong>Cleared for Release:</strong> All six deterministic engineering gates and discipline sign-offs passed.';
+      }
+
+      document.getElementById('gate-list').innerHTML = report.gates
+        .map(
+          (g) => `
+          <div class="gate-row">
+            <div class="gate-top">
+              <strong>${g.name}</strong>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <span style="font-family:var(--font-mono); font-size:12px;">${g.score}/${g.maxScore}</span>
+                <span class="lozenge ${g.status.toLowerCase()}">${g.status}</span>
+              </div>
+            </div>
+            <div class="gate-detail">${g.detail}</div>
+          </div>
+        `
+        )
+        .join('');
+
+      document.getElementById('signoff-buttons').innerHTML = VALID_DISCIPLINES.map((d) => {
+        const signed = Boolean(state.signoffs[d]);
+        return `<button class="btn ${signed ? '' : 'btn-primary'}" data-sign="${d}">${
+          signed ? `✓ ${d} Signed` : `Sign Off ${d}`
+        }</button>`;
+      }).join('');
+
+      document.querySelectorAll('[data-sign]').forEach((btn) => {
+        btn.onclick = () => {
+          const d = btn.dataset.sign;
+          if (state.signoffs[d]) {
+            delete state.signoffs[d];
+          } else {
+            const rec = buildSignoffRecord({
+              issueKey: 'ECO-104',
+              discipline: d,
+              revisionTag: 'Rev-B / fw-v2.1.0',
+              notes: 'Verified clean on bench and CI',
+              actorName: 'Thanh Danh Le',
+            });
+            state.signoffs[d] = rec;
+            state.auditComments.push(
+              `[BoardGate Sign-Off] ${d} approved by ${rec.actorName} (${rec.revisionTag})`
+            );
+          }
+          render();
+        };
+      });
+
+      document.getElementById('rovo-answer').innerHTML = `
+        <strong>BoardGate Release Reviewer:</strong> Audited <code>ECO-104</code> at <strong>${report.score}/100 (${report.verdict})</strong>.
+        ${report.hardBlockers.length ? `Hard blockers: ${report.hardBlockers.join(' | ')}.` : 'Zero hard blockers remain on ECO-104.'}
+        Project rollup for <code>ECO (DVT-2.0)</code>: <strong>${rollup.releaseVerdict}</strong> (avg ${rollup.averageScore}/100, ${rollup.counts.NO_GO} NO_GO ticket(s)).
+      `;
+      document.getElementById('mcp-json').textContent = JSON.stringify(
+        {
+          mcpServer: 'boardgate-mcp',
+          tool: 'audit-release-gate',
+          issueKey: report.issueKey,
+          score: report.score,
+          verdict: report.verdict,
+          hardBlockers: report.hardBlockers,
+          projectRollup: rollup,
+        },
+        null,
+        2
+      );
+      document.getElementById('checklist-md').textContent = checklist;
+    }
+
+    document.getElementById('btn-toggle-cpl').onclick = () => {
+      state.hasCpl = !state.hasCpl;
+      render();
+    };
+    document.getElementById('btn-toggle-bom').onclick = () => {
+      state.bomApproved = !state.bomApproved;
+      render();
+    };
+    document.getElementById('btn-reset').onclick = () => {
+      state.hasCpl = false;
+      state.bomApproved = false;
+      state.blockerClosed = false;
+      state.signoffs = {};
+      state.auditComments = [
+        'Vendor flagged U3 LDO is EOL and proposed alternate MPN TPS54331 swap — pending thermal derating review.',
+      ];
+      render();
+    };
+
+    document.querySelectorAll('.nav-tab').forEach((tab) => {
+      tab.onclick = () => {
+        document.querySelectorAll('.nav-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        const v = tab.dataset.view;
+        document.getElementById('view-panel').classList.toggle('hidden', v !== 'panel');
+        document.getElementById('view-rovo').classList.toggle('hidden', v !== 'rovo');
+        document.getElementById('view-checklist').classList.toggle('hidden', v !== 'checklist');
+      };
+    });
+
+    // Support URL query presets for deterministic screenshot / screencast capture
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('preset') === 'cleared') {
+      state.hasCpl = true;
+      state.bomApproved = true;
+      state.blockerClosed = true;
+      for (const d of VALID_DISCIPLINES) {
+        state.signoffs[d] = buildSignoffRecord({
+          issueKey: 'ECO-104',
+          discipline: d,
+          revisionTag: 'Rev-B / fw-v2.1.0',
+          notes: 'Verified clean on bench and CI',
+          actorName: 'Thanh Danh Le',
+        });
+      }
+      state.auditComments.push('[BoardGate Sign-Off] ELECTRICAL, FIRMWARE, MECHANICAL, QA approved (Rev-B / fw-v2.1.0)');
+    }
+    const viewParam = params.get('view');
+    if (viewParam && ['panel', 'rovo', 'checklist'].includes(viewParam)) {
+      document.querySelector(`.nav-tab[data-view="${viewParam}"]`)?.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
