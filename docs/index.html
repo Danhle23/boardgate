@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BoardGate — Hardware &amp; Firmware Release Readiness for Jira</title>
+  <title>BoardGate | Hardware &amp; Firmware Release Readiness</title>
   <style>
     :root {
       --bg: #f4f5f7;
@@ -249,7 +249,8 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-mark">BG</div>
-      <span>BoardGate · Jira Hardware &amp; Firmware Release Readiness</span>
+      <span>BoardGate</span>
+      <span style="color:var(--muted); font-weight:500; font-size:13.5px;">Hardware &amp; Firmware Release Readiness</span>
     </div>
     <nav class="nav-tabs" aria-label="Surface selector">
       <button class="nav-tab active" data-view="panel">Jira Issue Panel</button>
@@ -261,12 +262,12 @@
   <main class="layout">
     <section class="card">
       <div class="issue-crumb">Projects / Hardware Engineering (ECO) / ECO-104</div>
-      <h1>STM32H743 Dual-Modem RS485 Telemetry Board — Rev B (DVT)</h1>
+      <h1>STM32H743 Dual-Modem RS485 Telemetry Board (Rev B, DVT)</h1>
       <div class="meta-row">
         <span class="lozenge neutral">In Review</span>
         <span class="lozenge neutral">DVT</span>
         <span class="lozenge neutral">fw-v2.1.0</span>
-        <span class="lozenge neutral">Atlassian Forge · nodejs22.x</span>
+        <span class="lozenge neutral">ECO-104</span>
       </div>
 
       <div class="section-label">Engineering Description</div>
@@ -301,23 +302,23 @@
 
         <div class="banner" id="verdict-banner"></div>
 
-        <h2>Six Deterministic Engineering Gates</h2>
+        <h2>Release Readiness Gates</h2>
         <div id="gate-list"></div>
 
-        <div class="section-label">Discipline Sign-Offs (Forge KVS + Jira Audit Comment)</div>
+        <div class="section-label">Required Discipline Approvals</div>
         <div class="signoff-grid" id="signoff-buttons"></div>
       </div>
 
       <div id="view-rovo" class="hidden">
-        <h2>Rovo Agent (`rovo:agent`) &amp; Atlassian MCP (`rovo:mcp`)</h2>
-        <div class="rovo-msg rovo-prompt">Engineer in Rovo / Cursor MCP: "Audit ECO-104 and run inspect-eco-blockers on project ECO (fixVersion DVT-2.0)."</div>
+        <h2>Rovo Release Reviewer &amp; MCP Inspector</h2>
+        <div class="rovo-msg rovo-prompt">Query: "Audit ECO-104 and inspect release blockers on project ECO for fixVersion DVT-2.0."</div>
         <div class="rovo-msg" id="rovo-answer"></div>
-        <div class="section-label">Live MCP JSON Payload (`audit-release-gate` + `inspect-eco-blockers`)</div>
+        <div class="section-label">MCP Tool Output (audit-release-gate)</div>
         <pre class="code-box" id="mcp-json"></pre>
       </div>
 
       <div id="view-checklist" class="hidden">
-        <h2>Generated Pre-Fabrication Checklist (`generate-fab-checklist`)</h2>
+        <h2>Pre-Fabrication Handoff Checklist</h2>
         <pre class="code-box" id="checklist-md"></pre>
       </div>
     </section>
@@ -338,7 +339,7 @@
       blockerClosed: false,
       signoffs: {},
       auditComments: [
-        'Vendor flagged U3 LDO is EOL and proposed alternate MPN TPS54331 swap — pending thermal derating review.',
+        'Vendor flagged U3 LDO as EOL and proposed alternate MPN TPS54331; pending thermal derating review.',
       ],
     };
 
@@ -360,7 +361,7 @@
       return {
         key: 'ECO-104',
         fields: {
-          summary: 'STM32H743 Dual-Modem RS485 Telemetry Board — Rev B (DVT)',
+          summary: 'STM32H743 Dual-Modem RS485 Telemetry Board (Rev B, DVT)',
           status: { name: 'In Review', statusCategory: { key: 'indeterminate' } },
           labels: ['DVT', 'fw-v2.1.0'],
           description:
@@ -422,7 +423,7 @@
       const b = issue.fields.issuelinks[0].inwardIssue;
       document.getElementById('blocker-list').innerHTML = `
         <div class="list-item">
-          <span><strong>${b.key}</strong> — ${b.fields.summary}</span>
+          <span><strong>${b.key}:</strong> ${b.fields.summary}</span>
           <div style="display:flex; gap:8px; align-items:center;">
             <span class="lozenge ${state.blockerClosed ? 'pass' : 'fail'}">${b.fields.status.name}</span>
             <button class="btn" id="btn-toggle-blocker">${state.blockerClosed ? 'Reopen' : 'Mark Done'}</button>
@@ -443,8 +444,11 @@
       badge.textContent = report.verdict;
       badge.className = `lozenge ${report.verdict.toLowerCase()}`;
 
+      const displayRevs = report.revisions.filter(
+        (r, _, arr) => !(r.toLowerCase().startsWith('v') && arr.some((o) => o.toLowerCase() === `fw-${r.toLowerCase()}`))
+      );
       document.getElementById('meta-line').textContent =
-        `Stage: ${report.stage || 'None'} · Revisions: ${report.revisions.join(', ') || 'None'}`;
+        `Stage: ${report.stage || 'None'} | Revisions: ${displayRevs.join(', ') || 'None'}`;
 
       const banner = document.getElementById('verdict-banner');
       banner.className = `banner ${report.verdict.toLowerCase()}`;
@@ -456,7 +460,7 @@
         banner.innerHTML =
           '<strong>Conditional Hold:</strong> All hard blockers are cleared. Review remaining warnings or optional sign-offs before fab release.';
       } else {
-        banner.innerHTML = '<strong>Cleared for Release:</strong> All six deterministic engineering gates and discipline sign-offs passed.';
+        banner.innerHTML = '<strong>Cleared for Release:</strong> All six readiness gates and discipline approvals passed.';
       }
 
       document.getElementById('gate-list').innerHTML = report.gates
@@ -540,7 +544,7 @@
       state.blockerClosed = false;
       state.signoffs = {};
       state.auditComments = [
-        'Vendor flagged U3 LDO is EOL and proposed alternate MPN TPS54331 swap — pending thermal derating review.',
+        'Vendor flagged U3 LDO as EOL and proposed alternate MPN TPS54331; pending thermal derating review.',
       ];
       render();
     };
