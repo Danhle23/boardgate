@@ -323,7 +323,7 @@
     </div>
     <nav class="nav-tabs" aria-label="Surface selector">
       <button class="nav-tab active" data-view="panel">Jira Issue Panel</button>
-      <button class="nav-tab" data-view="rovo">Rovo Agent &amp; MCP</button>
+      <button class="nav-tab" data-view="rovo">Release Audit</button>
       <button class="nav-tab" data-view="checklist">Pre-Fab Checklist</button>
     </nav>
   </header>
@@ -457,6 +457,32 @@
       };
     }
 
+    const VERDICT_LABELS = {
+      GO: 'Cleared',
+      CONDITIONAL_HOLD: 'Conditional Hold',
+      NO_GO: 'Hold Release',
+    };
+    const DISCIPLINE_LABELS = {
+      ELECTRICAL: 'Electrical',
+      FIRMWARE: 'Firmware',
+      MECHANICAL: 'Mechanical',
+      QA: 'QA',
+    };
+    const STATUS_LABELS = {
+      PASS: 'Pass',
+      WARN: 'Review',
+      FAIL: 'Blocked',
+    };
+    function humanizeAuditText(text) {
+      return String(text)
+        .replace(/\bSUBSTITUTION\b/g, 'part substitution')
+        .replace(/\bLIFECYCLE\b/g, 'component EOL')
+        .replace(/\bELECTRICAL_RATING\b/g, 'thermal/voltage derating')
+        .replace(/\bELECTRICAL\b/g, 'Electrical')
+        .replace(/\bFIRMWARE\b/g, 'Firmware')
+        .replace(/\bMECHANICAL\b/g, 'Mechanical');
+    }
+
     function escapeHtml(text) {
       return String(text)
         .replace(/&/g, '&amp;')
@@ -518,7 +544,7 @@
 
       document.getElementById('score-value').textContent = `${report.score}/${report.maxScore}`;
       const badge = document.getElementById('verdict-badge');
-      badge.textContent = report.verdict;
+      badge.textContent = VERDICT_LABELS[report.verdict] || report.verdict;
       badge.className = `lozenge ${report.verdict.toLowerCase()}`;
 
       const displayRevs = report.revisions.filter(
@@ -530,8 +556,8 @@
       const banner = document.getElementById('verdict-banner');
       banner.className = `banner ${report.verdict.toLowerCase()}`;
       if (report.hardBlockers.length > 0) {
-        const items = report.hardBlockers.map((x) => `<li>${escapeHtml(x)}</li>`).join('');
-        banner.innerHTML = `<strong>Hard blockers preventing fabrication / release:</strong><ul>${items}</ul>`;
+        const items = report.hardBlockers.map((x) => `<li>${escapeHtml(humanizeAuditText(x))}</li>`).join('');
+        banner.innerHTML = `<strong>Release blockers preventing fabrication:</strong><ul>${items}</ul>`;
       } else if (report.verdict === 'CONDITIONAL_HOLD') {
         banner.innerHTML =
           '<strong>Conditional Hold:</strong> All hard blockers are cleared. Review remaining warnings or optional sign-offs before fab release.';
@@ -547,10 +573,10 @@
               <strong>${g.name}</strong>
               <div style="display:flex; gap:8px; align-items:center;">
                 <span style="font-family:var(--font-mono); font-size:12px;">${g.score}/${g.maxScore}</span>
-                <span class="lozenge ${g.status.toLowerCase()}">${g.status}</span>
+                <span class="lozenge ${g.status.toLowerCase()}">${STATUS_LABELS[g.status] || g.status}</span>
               </div>
             </div>
-            <div class="gate-detail">${g.detail}</div>
+            <div class="gate-detail">${humanizeAuditText(g.detail)}</div>
           </div>
         `
         )
@@ -558,8 +584,9 @@
 
       document.getElementById('signoff-buttons').innerHTML = VALID_DISCIPLINES.map((d) => {
         const signed = Boolean(state.signoffs[d]);
+        const label = DISCIPLINE_LABELS[d] || d;
         return `<button class="btn ${signed ? '' : 'btn-primary'}" data-sign="${d}">${
-          signed ? `✓ ${d} Signed` : `Sign Off ${d}`
+          signed ? `Approved: ${label}` : `Approve ${label}`
         }</button>`;
       }).join('');
 
@@ -586,9 +613,9 @@
       });
 
       document.getElementById('rovo-answer').innerHTML = `
-        <strong>BoardGate Release Reviewer:</strong> Audited <code>ECO-104</code> at <strong>${report.score}/100 (${report.verdict})</strong>.
-        ${report.hardBlockers.length ? `Hard blockers: ${report.hardBlockers.join(' | ')}.` : 'Zero hard blockers remain on ECO-104.'}
-        Project rollup for <code>ECO (DVT-2.0)</code>: <strong>${rollup.releaseVerdict}</strong> (avg ${rollup.averageScore}/100, ${rollup.counts.NO_GO} NO_GO ticket(s)).
+        <strong>BoardGate Release Reviewer:</strong> Audited <code>ECO-104</code> at <strong>${report.score}/100 (${VERDICT_LABELS[report.verdict] || report.verdict})</strong>.
+        ${report.hardBlockers.length ? `Release blockers: ${humanizeAuditText(report.hardBlockers.join(' | '))}.` : 'Zero hard blockers remain on ECO-104.'}
+        Project rollup for <code>ECO (DVT-2.0)</code>: <strong>${VERDICT_LABELS[rollup.releaseVerdict] || rollup.releaseVerdict}</strong> (avg ${rollup.averageScore}/100, ${rollup.counts.NO_GO} blocked ticket(s)).
       `;
       document.getElementById('mcp-json').textContent = JSON.stringify(
         {
